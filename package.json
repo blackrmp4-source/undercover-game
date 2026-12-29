@@ -1,0 +1,19 @@
+{
+  "name": "undercover-game",
+  "version": "1.0.0",
+  "description": "誰是臥底 多人即時連線網頁派對遊戲（4–12 人，預設 10 人），完全不依賴外部 CDN，適合大陸網路與區網使用",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "express": "^5.3.0",
+    "qrcode": "^1.5.4",
+    "ws": "^8.23.4"
+  }
+}
