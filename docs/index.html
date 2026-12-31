@@ -9,7 +9,7 @@
   <meta name="format-detection" content="telephone=no" />
   <title>誰是臥底 · 手機派對遊戲</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=20261231-ready" />
 </head>
 <body>
   <header class="topbar">
@@ -129,7 +129,20 @@
       </div>
       <p class="sync-note">✅ 大家的「同步核對碼」一樣 ＝ 確認玩同一組詞（核對碼不會透露詞語）</p>
 
-      <div class="word-card-wrap">
+      <div class="card ready-card" id="ready-card" aria-labelledby="ready-title">
+        <div class="ready-head">
+          <div class="ready-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><rect x="12" y="28" width="40" height="30" rx="9" fill="#FFD166" stroke="#3A2E39" stroke-width="3.5"/><path d="M21 28 V20 a11 11 0 0 1 22 0 V28" fill="none" stroke="#3A2E39" stroke-width="3.5" stroke-linecap="round"/><circle cx="25" cy="41" r="2.5" fill="#3A2E39"/><circle cx="39" cy="41" r="2.5" fill="#3A2E39"/><ellipse cx="19.5" cy="47" rx="3.5" ry="2" fill="#FF9FB0"/><ellipse cx="44.5" cy="47" rx="3.5" ry="2" fill="#FF9FB0"/><path d="M28 46 Q32 50 36 46" fill="none" stroke="#3A2E39" stroke-width="3" stroke-linecap="round"/></svg></div>
+          <div><h2 id="ready-title">就位確認／等待開始</h2><p class="ready-sub">你已就位，詞卡還鎖著喔 💌</p></div>
+        </div>
+        <ol class="ready-steps">
+          <li><span>1</span><div>確認大家座位號碼不重複</div></li>
+          <li><span>2</span><div>確認大家的「同步核對碼」一致</div></li>
+          <li><span>3</span><div>等房主喊開始，大家一起點下方按鈕領詞</div></li>
+        </ol>
+        <button id="btn-unlock" class="btn btn-primary btn-block btn-lg ready-start" type="button">✨ 大家都就位了，開始領詞！</button>
+      </div>
+
+      <div class="word-card-wrap hidden" id="word-card-wrap">
         <button id="word-card" class="word-card" type="button" aria-pressed="false">
           <div class="word-card-inner">
             <div class="word-face word-back">
@@ -147,7 +160,7 @@
         <button id="btn-toggle-word" class="btn btn-text small-btn" type="button">點一下切換顯示／隱藏</button>
       </div>
 
-      <div class="card order-card">
+      <div class="card order-card hidden" id="order-card">
         <div class="muted small">本局發言順序</div>
         <div id="order-first" class="order-first"></div>
         <div id="order-list" class="order-list"></div>
@@ -167,7 +180,7 @@
         <div class="room-card" id="play-room-card" style="margin-top:10px"></div>
       </details>
 
-      <details class="card" id="judge-box">
+      <details class="card hidden" id="judge-box">
         <summary>⚖️ 法官／出局紀錄（選用）</summary>
         <div id="judge-body" style="margin-top:10px"></div>
       </details>
@@ -191,7 +204,8 @@
         <ol>
           <li>房主按「建立房間」，設定人數後按「開始這局」，畫面會出現房號和 QR Code。</li>
           <li>其他朋友用手機掃 QR Code（或打開邀請連結），也可以打開同一個網址後輸入 4 位房號。</li>
-          <li>大家事先講好座位號碼，每個人在自己手機上點自己的號碼，就能看到自己的詞。</li>
+          <li>大家事先講好座位號碼，每個人在自己手機上點自己的號碼，進入「就位確認」畫面。</li>
+          <li>確認座位不重複、同步核對碼一致後，房主喊開始，大家一起按「大家都就位了，開始領詞！」，再按住詞卡查看自己的詞。</li>
         </ol>
 
         <h3>角色</h3>
@@ -230,7 +244,7 @@
         <p class="muted small">沒有白板的局：臥底全部出局即平民勝；臥底人數大於或等於平民人數即臥底勝。</p>
 
         <h3>下一局</h3>
-        <p>房主按「開下一局」，其他人在自己手機按「切換到下一局」，就會拿到新的詞，不用重新輸入房號。同一個房間不會重複抽到同一組詞。</p>
+        <p>房主按「開下一局」，其他人在自己手機按「切換到下一局」，就會進入新一局的「就位確認」畫面，核對新的同步核對碼後再一起領詞，不用重新輸入房號。同一個房間不會重複抽到同一組詞。</p>
 
         <h3>小提醒</h3>
         <ul>
@@ -259,6 +273,6 @@
 
   <script src="words.js"></script>
   <script src="qrcode.js"></script>
-  <script src="app.js"></script>
+  <script src="app.js?v=20261231-ready"></script>
 </body>
 </html>

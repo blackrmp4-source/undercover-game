@@ -692,3 +692,35 @@ details.card > summary { color: #3A2E39; }
 .order-chip { white-space: nowrap; }
 .seat-btn { align-items: center; }
 .seat-unit { align-self: flex-end; padding-bottom: 6px; }
+
+/* 就位確認／等待開始 */
+.ready-card {
+  padding: 18px 16px 18px;
+  background: linear-gradient(165deg, #FFFDF7, #FFF0F3 55%, #F2EDFF);
+  border: 3px solid #3A2E39;
+  border-radius: 26px;
+  box-shadow: 0 6px 0 #3A2E39;
+  margin-bottom: 4px;
+}
+.ready-head { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 16px; }
+.ready-icon { flex: 0 0 62px; width: 62px; height: 62px; padding: 4px; background: #DDF7F4; border: 2.5px solid #3A2E39; border-radius: 20px; transform: rotate(-6deg); }
+.ready-icon svg { display: block; width: 100%; height: 100%; }
+#ready-title { margin: 0; font-size: 23px; line-height: 1.3; font-weight: 900; color: #3A2E39; }
+.ready-sub { margin: 4px 0 0; font-size: 14px; font-weight: 700; color: #8A5B70; }
+.ready-steps { list-style: none; margin: 0 0 18px; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+.ready-steps li { display: flex; align-items: center; gap: 9px; padding: 10px 10px; border-radius: 16px; background: rgba(255,255,255,.88); border: 2px dashed #F0CFC3; color: #3A2E39; font-size: 14px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; text-wrap: balance; }
+.ready-steps li span { flex: 0 0 30px; width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #FFD166; border: 2px solid #3A2E39; font-weight: 900; }
+.ready-steps li:nth-child(2) span { background: #BDEDE7; }
+.ready-steps li:nth-child(3) span { background: #D9D0FF; }
+.ready-start { min-height: 62px; padding: 12px 10px; background: #FF7A8A; color: #fff; font-size: 19px; font-weight: 900; line-height: 1.35; border-radius: 20px; }
+#view-play.waiting { gap: 12px; }
+#view-play.waiting > .sync-note { display: none; }
+@media (max-width: 360px) {
+  .ready-card { padding: 15px 12px; }
+  .ready-head { gap: 9px; margin-bottom: 12px; }
+  .ready-icon { flex-basis: 50px; width: 50px; height: 50px; border-radius: 16px; }
+  #ready-title { font-size: 21px; }
+  .ready-steps { margin-bottom: 14px; gap: 8px; }
+  .ready-steps li { padding: 9px 8px; gap: 8px; font-size: 13px; }
+  .ready-start { font-size: 17px; }
+}

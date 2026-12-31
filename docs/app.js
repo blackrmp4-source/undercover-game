@@ -162,6 +162,38 @@
     try { localStorage.setItem(outKey(s), JSON.stringify(out)); } catch (e) {}
   }
 
+  // ---------- 就位確認：依房間、局數、座位記住是否已領詞 ----------
+  var unlockedMemory = {};
+  function unlockPrefix(s) { return 'undercover_unlocked_' + settingsKey(s) + '_'; }
+  function unlockKey(s, seat) { return unlockPrefix(s) + s.g + '_' + seat; }
+  function isUnlocked() {
+    if (!state.room || !state.seat) return false;
+    var key = unlockKey(state.room, state.seat);
+    if (Object.prototype.hasOwnProperty.call(unlockedMemory, key)) return unlockedMemory[key];
+    try { return localStorage.getItem(key) === '1'; } catch (e) { return false; }
+  }
+  function setUnlocked(unlocked) {
+    if (!state.room || !state.seat) return;
+    var key = unlockKey(state.room, state.seat);
+    unlockedMemory[key] = !!unlocked;
+    try {
+      if (unlocked) localStorage.setItem(key, '1');
+      else localStorage.removeItem(key);
+    } catch (e) {}
+  }
+  function clearRoomUnlocks(s) {
+    var prefix = unlockPrefix(s);
+    Object.keys(unlockedMemory).forEach(function (k) { if (k.indexOf(prefix) === 0) delete unlockedMemory[k]; });
+    try {
+      var keys = [];
+      for (var i = 0; i < localStorage.length; i++) {
+        var k2 = localStorage.key(i);
+        if (k2 && k2.indexOf(prefix) === 0) keys.push(k2);
+      }
+      keys.forEach(function (k3) { localStorage.removeItem(k3); });
+    } catch (e) {}
+  }
+
   var toastTimer = null;
   function toast(msg, isErr) {
     var t = $('toast');
@@ -329,36 +361,52 @@
     $('me-seat-num').textContent = seat;
     $('play-sync').innerHTML = syncPillHtml(s);
     $('play-sync-meta').textContent = '房號 ' + s.r + ' · 第 ' + s.g + ' 局 · ' + s.p + ' 人';
-    var w = wordFor(game, seat);
-    var mw = $('my-word');
-    if (w === null) {
-      mw.textContent = '你是白板（沒有詞）';
-      mw.classList.add('blank');
-      $('my-word-hint').textContent = '仔細聽大家的描述，猜出平民詞';
-      document.querySelector('.word-front').classList.add('blank');
+    var unlocked = isUnlocked();
+    $('view-play').classList.toggle('waiting', !unlocked);
+    $('ready-card').classList.toggle('hidden', unlocked);
+    $('word-card-wrap').classList.toggle('hidden', !unlocked);
+    $('order-card').classList.toggle('hidden', !unlocked);
+    $('judge-box').classList.toggle('hidden', !unlocked);
+    if (!unlocked) {
+      $('my-word').textContent = '';
+      $('my-word-hint').textContent = '';
+      $('order-first').innerHTML = '';
+      $('order-list').innerHTML = '';
+      $('judge-body').innerHTML = '';
+      $('judge-box').open = false;
     } else {
-      mw.textContent = w;
-      mw.classList.remove('blank');
-      $('my-word-hint').textContent = '描述時不能說出這個詞或其中任何一個字';
-      document.querySelector('.word-front').classList.remove('blank');
+      var w = wordFor(game, seat);
+      var mw = $('my-word');
+      if (w === null) {
+        mw.textContent = '你是白板（沒有詞）';
+        mw.classList.add('blank');
+        $('my-word-hint').textContent = '仔細聽大家的描述，猜出平民詞';
+        document.querySelector('.word-front').classList.add('blank');
+      } else {
+        mw.textContent = w;
+        mw.classList.remove('blank');
+        $('my-word-hint').textContent = '描述時不能說出這個詞或其中任何一個字';
+        document.querySelector('.word-front').classList.remove('blank');
+      }
+      var myPos = game.order.indexOf(seat) + 1;
+      $('order-first').innerHTML = '從 <b>' + game.start + ' 號</b>開始，依座位號碼順時針發言' +
+        '<div class="order-me">🙋 你是 <b>' + seat + ' 號</b>，第 <b>' + myPos + '</b> 位發言' +
+        (myPos === 1 ? '（你第一個！）' : '（你前面有 ' + (myPos - 1) + ' 人）') + '</div>';
+      $('order-list').innerHTML = game.order.map(function (n, i) {
+        return '<span class="order-chip' + (i === 0 ? ' first' : '') + (n === seat ? ' me' : '') + '"><small>' + (i + 1) + '.</small> <b>' + n + '</b>號' + (n === seat ? '<span class="order-you">你</span>' : '') + '</span>';
+      }).join('');
     }
-    var myPos = game.order.indexOf(seat) + 1;
-    $('order-first').innerHTML = '從 <b>' + game.start + ' 號</b>開始，依座位號碼順時針發言' +
-      '<div class="order-me">🙋 你是 <b>' + seat + ' 號</b>，第 <b>' + myPos + '</b> 位發言' +
-      (myPos === 1 ? '（你第一個！）' : '（你前面有 ' + (myPos - 1) + ' 人）') + '</div>';
-    $('order-list').innerHTML = game.order.map(function (n, i) {
-      return '<span class="order-chip' + (i === 0 ? ' first' : '') + (n === seat ? ' me' : '') + '"><small>' + (i + 1) + '.</small> <b>' + n + '</b>號' + (n === seat ? '<span class="order-you">你</span>' : '') + '</span>';
-    }).join('');
     $('btn-next-round').textContent = '開下一局（第 ' + (s.g + 1) + ' 局）';
     $('sync-n').textContent = s.g + 1;
     $('btn-prev-round').disabled = s.g <= 1;
     $('play-room-card').innerHTML = roomCardHtml(s);
     revealed = false;
-    renderJudge(game);
+    if (unlocked) renderJudge(game);
     show('play');
   }
 
   function renderJudge(game) {
+    if (!isUnlocked()) return;
     var s = state.room;
     game = game || computeGame(s);
     var out = loadOut(s);
@@ -401,6 +449,7 @@
     $('word-card').setAttribute('aria-pressed', 'false');
   }
   function showWord() {
+    if (!isUnlocked()) return;
     $('word-card').classList.add('revealed');
     $('word-card').setAttribute('aria-pressed', 'true');
   }
@@ -470,7 +519,9 @@
   function changeRound(g) {
     var s = state.room;
     if (g < 1) return;
+    var forward = g > s.g;
     s.g = g;
+    if (forward) setUnlocked(false);
     setUrl(s); save();
     renderPlay();
     toast('已切換到第 ' + g + ' 局');
@@ -490,7 +541,9 @@
     var f = forms.create;
     var err = validate(f.p, f.u, f.b);
     if (err) { toast(err, true); return; }
-    enterRoom({ r: randomCode(), p: f.p, u: f.u, b: f.b, g: 1 }, { host: true });
+    var newRoom = { r: randomCode(), p: f.p, u: f.u, b: f.b, g: 1 };
+    clearRoomUnlocks(newRoom);
+    enterRoom(newRoom, { host: true });
   });
   $('join-code').addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 4); });
   $('btn-join').addEventListener('click', function () {
@@ -519,7 +572,15 @@
     var btn = ev.target.closest('[data-seat]');
     if (!btn) return;
     state.seat = parseInt(btn.getAttribute('data-seat'), 10);
+    setUnlocked(false);
     save();
+    renderPlay();
+  });
+
+  $('btn-unlock').addEventListener('click', function (ev) {
+    if (!state.room || !state.seat) return;
+    ev.stopPropagation();
+    setUnlocked(true);
     renderPlay();
   });
   bindRoomCardActions($('seat-room-card'));
