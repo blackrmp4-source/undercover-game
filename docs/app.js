@@ -88,6 +88,27 @@
     return role === 'undercover' ? game.ucWord : game.civWord;
   }
 
+  // ---------- 同步核對碼 ----------
+  // 由 房號＋局數＋人數＋臥底數＋白板數＋本局詞組 決定，所有手機算出同一個碼；不透露詞語內容。
+  var SYNC_EMOJIS = ['🍓', '🍊', '🍋', '🍉', '🍇', '🍑', '🍒', '🥝', '🥑', '🌽', '🍩', '🍪', '🧁', '🐱', '🐶', '🐻', '🐼', '🦊', '🐸', '🐙'];
+  var SYNC_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  var SYNC_DIGITS = '23456789';
+  function pairIndexForRound(s) {
+    var idx = shuffle(PAIRS.map(function (_, i) { return i; }), rngFor('words-' + settingsKey(s)));
+    return idx[(s.g - 1) % idx.length];
+  }
+  function syncCode(s) {
+    var h = cyrb128('sync-' + s.r + '-' + s.g + '-' + s.p + '-' + s.u + '-' + s.b + '-' + pairIndexForRound(s));
+    var emoji = SYNC_EMOJIS[h[0] % SYNC_EMOJIS.length];
+    var letter = SYNC_LETTERS[h[1] % SYNC_LETTERS.length];
+    var digit = SYNC_DIGITS[h[2] % SYNC_DIGITS.length];
+    return { emoji: emoji, text: letter + digit, label: emoji + ' ' + letter + digit };
+  }
+  function syncPillHtml(s) {
+    var c = syncCode(s);
+    return '<span class="sync-label">同步核對碼</span><span class="sync-code"><span class="sync-emoji">' + c.emoji + '</span><span class="sync-alnum">' + c.text + '</span></span>';
+  }
+
   function checkWinner(game, out, s) {
     var uc = 0, bl = 0, cv = 0;
     for (var seat = 1; seat <= s.p; seat++) {
@@ -249,6 +270,8 @@
     try { svg = window.QRLocal.toSvg(shareUrl(s)); } catch (e) { svg = ''; }
     return '<div class="room-code-block"><div class="muted small">房號</div><div class="room-code">' + esc(s.r) + '</div></div>' +
       '<div class="settings-line"><b>' + esc(settingsSummary(s)) + '</b> · 第 <b>' + s.g + '</b> 局</div>' +
+      '<div class="sync-pill sync-pill-room">' + syncPillHtml(s) + '</div>' +
+      '<div class="sync-note">✅ 開局後請大家核對這個碼，一樣就代表玩同一組詞</div>' +
       '<div class="qr-wrap">' + svg + '</div>' +
       '<div class="share-row"><button class="btn btn-ghost" type="button" data-copy>複製邀請連結</button>' +
       (navigator.share ? '<button class="btn btn-ghost" type="button" data-share>分享</button>' : '') + '</div>' +
@@ -289,8 +312,9 @@
     $('seat-room-card').innerHTML = roomCardHtml(s);
     var html = '';
     for (var i = 1; i <= s.p; i++) {
-      html += '<button class="seat-btn' + (state.seat === i ? ' mine' : '') + '" type="button" data-seat="' + i + '">' + i + ' 號</button>';
+      html += '<button class="seat-btn' + (state.seat === i ? ' mine' : '') + '" type="button" data-seat="' + i + '" aria-label="' + i + ' 號"><span class="seat-num">' + i + '</span><span class="seat-unit">號</span></button>';
     }
+    if ($('seat-tip-n')) $('seat-tip-n').textContent = s.p;
     $('seat-grid').innerHTML = html;
     show('seat');
   }
@@ -302,7 +326,9 @@
     var seat = state.seat;
     $('play-code').textContent = s.r;
     $('play-round').textContent = '第 ' + s.g + ' 局';
-    $('me-line').textContent = '你是 ' + seat + ' 號玩家';
+    $('me-seat-num').textContent = seat;
+    $('play-sync').innerHTML = syncPillHtml(s);
+    $('play-sync-meta').textContent = '房號 ' + s.r + ' · 第 ' + s.g + ' 局 · ' + s.p + ' 人';
     var w = wordFor(game, seat);
     var mw = $('my-word');
     if (w === null) {
@@ -316,9 +342,12 @@
       $('my-word-hint').textContent = '描述時不能說出這個詞或其中任何一個字';
       document.querySelector('.word-front').classList.remove('blank');
     }
-    $('order-first').textContent = '從 ' + game.start + ' 號開始，依座位號碼順時針發言';
+    var myPos = game.order.indexOf(seat) + 1;
+    $('order-first').innerHTML = '從 <b>' + game.start + ' 號</b>開始，依座位號碼順時針發言' +
+      '<div class="order-me">🙋 你是 <b>' + seat + ' 號</b>，第 <b>' + myPos + '</b> 位發言' +
+      (myPos === 1 ? '（你第一個！）' : '（你前面有 ' + (myPos - 1) + ' 人）') + '</div>';
     $('order-list').innerHTML = game.order.map(function (n, i) {
-      return '<span class="order-chip' + (i === 0 ? ' first' : '') + (n === seat ? ' me' : '') + '">' + (i + 1) + '. ' + n + '號' + (n === seat ? '（你）' : '') + '</span>';
+      return '<span class="order-chip' + (i === 0 ? ' first' : '') + (n === seat ? ' me' : '') + '"><small>' + (i + 1) + '.</small> <b>' + n + '</b>號' + (n === seat ? '<span class="order-you">你</span>' : '') + '</span>';
     }).join('');
     $('btn-next-round').textContent = '開下一局（第 ' + (s.g + 1) + ' 局）';
     $('sync-n').textContent = s.g + 1;
@@ -352,8 +381,8 @@
       '<button class="btn btn-text" type="button" data-reset-out>清除出局紀錄</button></div>';
     if (revealed) {
       html += '<div class="words-reveal" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">' +
-        '<div style="padding:8px;border-radius:12px;background:#0d1228;border:1px solid var(--line);text-align:center"><div class="muted small">平民詞</div><div style="font-size:20px;font-weight:900">' + esc(game.civWord) + '</div></div>' +
-        '<div style="padding:8px;border-radius:12px;background:#0d1228;border:1px solid var(--line);text-align:center"><div class="muted small">臥底詞</div><div style="font-size:20px;font-weight:900">' + esc(game.ucWord) + '</div></div></div>';
+        '<div class="words-reveal-cell"><div class="muted small">平民詞</div><div style="font-size:20px;font-weight:900">' + esc(game.civWord) + '</div></div>' +
+        '<div class="words-reveal-cell"><div class="muted small">臥底詞</div><div style="font-size:20px;font-weight:900">' + esc(game.ucWord) + '</div></div></div>';
       html += '<div class="reveal-list">';
       for (var k = 1; k <= s.p; k++) {
         var role = game.roles[k];
@@ -497,6 +526,7 @@
   bindRoomCardActions($('play-room-card'));
 
   $('btn-change-seat').addEventListener('click', function () { renderSeat(); });
+  $('btn-change-seat-top').addEventListener('click', function () { renderSeat(); });
   $('btn-next-round').addEventListener('click', function () {
     var s = state.room;
     confirmBox('開始第 ' + (s.g + 1) + ' 局？你會拿到新的詞。其他朋友要在自己手機按「切換到第 ' + (s.g + 1) + ' 局」。', function () { changeRound(s.g + 1); }, '開始下一局');
@@ -540,7 +570,7 @@
   $('rules-modal').addEventListener('click', function (e) { if (e.target === this) this.classList.add('hidden'); });
 
   // 測試用
-  window.UndercoverStatic = { computeGame: computeGame, checkWinner: checkWinner, wordFor: wordFor, pairCount: PAIRS.length };
+  window.UndercoverStatic = { computeGame: computeGame, checkWinner: checkWinner, wordFor: wordFor, pairCount: PAIRS.length, syncCode: syncCode };
 
   // ---------- 啟動 ----------
   $('word-stats').textContent = '內建 ' + PAIRS.length + ' 組詞 · 純網頁，不需安裝';
